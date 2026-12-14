@@ -10,7 +10,28 @@ fn glLoader(_: @TypeOf(.{}), name: [:0]const u8) ?*const anyopaque {
     return sdl3.video.gl.getProcAddress(name);
 }
 
-pub fn main() !void {
+fn loadShader(gpa: std.mem.Allocator, io: std.Io, path: []const u8, shader_type: gl.ShaderType) !gl.Shader {
+    const file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
+
+    const stat = try file.stat(io);
+
+    const buffer = try gpa.alloc(u8, stat.size);
+    defer gpa.free(buffer);
+
+    var file_reader = std.Io.File.reader(file, io, buffer);
+    const input = &file_reader.interface;
+
+    const contents = try input.readAllocAll(gpa, stat.size);
+    const source = [_][]u8{contents[0..]};
+    const shader = gl.createShader(shader_type);
+    gl.shaderSource(shader, 1, &source);
+    gl.compileShader(shader);
+
+    return shader;
+}
+
+pub fn main(init: std.process.Init) !void {
     defer sdl3.shutdown();
 
     // Initialize SDL with subsystems you need here.
@@ -31,6 +52,42 @@ pub fn main() !void {
 
     try gl.loadExtensions(.{}, glLoader);
 
+    const program = gl.createProgram();
+    {
+        var arena: std.heap.ArenaAllocator = .init(std.heap.page_allocator);
+        defer arena.deinit();
+
+        const vert = try loadShader(arena.allocator(), init.io, "./shaders/vert.glsl", .vertex);
+        defer gl.deleteShader(vert);
+
+        const frag = try loadShader(arena.allocator(), init.io, "./shaders/frag.glsl", .fragment);
+        defer gl.deleteShader(frag);
+
+        gl.attachShader(program, vert);
+        gl.attachShader(program, frag);
+        gl.linkProgram(program);
+    }
+    defer gl.deleteProgram(program);
+
+    const vertices = [_]f32{
+        //
+        -0.5, -0.5, 0.0,
+        //
+        0.5,  -0.5, 0.0,
+        //
+        0.0,  0.5,  0.0,
+    };
+
+    const vao = gl.genVertexArray();
+    gl.bindVertexArray(vao);
+
+    const vbo = gl.genBuffer();
+    gl.bindBuffer(vbo, .array_buffer);
+    gl.bufferData(.array_buffer, f32, &vertices, .static_draw);
+    gl.vertexAttribPointer(0, 3, .float, false, 3 * @sizeOf(f32), 0);
+    gl.enableVertexAttribArray(0);
+    gl.bindVertexArray(.invalid);
+
     // Useful for limiting the FPS and getting the delta time.
     var fps_capper = sdl3.extras.FramerateCapper(f32){ .mode = .{ .limited = fps } };
 
@@ -42,9 +99,13 @@ pub fn main() !void {
         const dt = fps_capper.delay();
         _ = dt;
 
-        gl.viewport(0, 0, 800, 600);
-        gl.clearColor(0.9, 0.01, 0.01, 1.0);
+        gl.viewport(0, 0, screen_width, screen_height);
+        gl.clearColor(0.2, 0.3, 0.3, 1.0);
         gl.clear(.{ .color = true });
+
+        gl.useProgram(program);
+        gl.bindVertexArray(vao);
+        gl.drawArrays(.triangles, 0, 3);
 
         // Event logic.
         while (sdl3.events.poll()) |event| {
