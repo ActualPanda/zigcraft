@@ -14,16 +14,28 @@ const Shader = struct {
     program: gl.Program,
 
     fn new(allocator: std.mem.Allocator, io: std.Io, vertxPath: []const u8, fragmentPath: []const u8) !Shader {
-        const program = gl.createProgram();
         const vert = try loadShader(allocator, io, vertxPath, .vertex);
         defer gl.deleteShader(vert);
+
+        if (validateShader(allocator, vertxPath, vert) == 0) {
+            return Shader{ .program = .invalid };
+        }
 
         const frag = try loadShader(allocator, io, fragmentPath, .fragment);
         defer gl.deleteShader(frag);
 
+        if (validateShader(allocator, fragmentPath, frag) == 0) {
+            return Shader{ .program = .invalid };
+        }
+
+        const program = gl.createProgram();
         gl.attachShader(program, vert);
         gl.attachShader(program, frag);
         gl.linkProgram(program);
+
+        if (validateProgram(allocator, program) == 0) {
+            return Shader{ .program = .invalid };
+        }
 
         return Shader{ .program = program };
     }
@@ -40,6 +52,24 @@ const Shader = struct {
         gl.uniform1i(gl.getUniformLocation(self.program, name), value);
     }
 };
+
+fn validateShader(allocator: std.mem.Allocator, file: []const u8, shader: gl.Shader) gl.Int {
+    const status = gl.getShader(shader, .compile_status);
+    if (status == 0) {
+        const log = gl.getShaderInfoLog(shader, allocator) catch "Couldn't get error";
+        std.debug.print("{s}: {s}\n", .{ file, log });
+    }
+    return status;
+}
+
+fn validateProgram(allocator: std.mem.Allocator, program: gl.Program) gl.Int {
+    const status = gl.getProgram(program, .link_status);
+    if (status == 0) {
+        const log = gl.getProgramInfoLog(program, allocator) catch "Couldn't get error";
+        std.debug.print("{s}", .{log});
+    }
+    return status;
+}
 
 fn loadShader(allocator: std.mem.Allocator, io: std.Io, path: []const u8, shaderType: gl.ShaderType) !gl.Shader {
     const file = try std.Io.Dir.cwd().openFile(io, path, .{});
