@@ -1,5 +1,6 @@
 const std = @import("std");
 const gl = @import("zgl");
+const zlm = @import("zlm").as(f32);
 
 pub const Shader = struct {
     program: gl.Program,
@@ -39,8 +40,12 @@ pub const Shader = struct {
         gl.useProgram(self.program);
     }
 
-    pub fn setInt(self: *const Shader, name: []const u8, value: i32) void {
+    pub fn setInt(self: *const Shader, name: [:0]const u8, value: i32) void {
         gl.uniform1i(gl.getUniformLocation(self.program, name), value);
+    }
+
+    pub fn setMat4(self: *const Shader, name: [:0]const u8, value: zlm.Mat4) void {
+        gl.uniformMatrix4fv(gl.getUniformLocation(self.program, name), false, &.{value.fields});
     }
 };
 

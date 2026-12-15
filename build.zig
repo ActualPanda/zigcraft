@@ -13,6 +13,14 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    const zlm = b.dependency("zlm", .{
+        .target = target,
+        .optimize = optimize,
+    });
+    const zstbi = b.dependency("zstbi", .{
+        .target = target,
+        .optimize = optimize,
+    });
 
     const exe = b.addExecutable(.{
         .name = "zigcraft",
@@ -24,6 +32,8 @@ pub fn build(b: *std.Build) void {
             .imports = &.{
                 .{ .name = "sdl3", .module = sdl3.module("sdl3") },
                 .{ .name = "zgl", .module = zgl.module("zgl") },
+                .{ .name = "zlm", .module = zlm.module("zlm") },
+                .{ .name = "zstbi", .module = zstbi.module("root") },
             },
         }),
     });
