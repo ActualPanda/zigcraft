@@ -133,7 +133,7 @@ pub fn main(init: std.process.Init) !void {
     try window.show();
 
     const view = zlm.Mat4.createTranslationXYZ(0.0, 0.0, -3.0);
-    const proj = zlm.Mat4.createPerspective(zlm.toRadians(45.0), SCREEN_WIDTH / SCREEN_HEIGHT, 0.1, 100.0);
+    const proj = zlm.Mat4.createPerspective(zlm.toRadians(45.0), @as(f32, @floatFromInt(SCREEN_WIDTH)) / @as(f32, @floatFromInt(SCREEN_HEIGHT)), 0.1, 100.0);
 
     var cur_time: f32 = 0.0;
     var quit = false;
