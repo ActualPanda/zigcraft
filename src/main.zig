@@ -156,8 +156,11 @@ pub fn main(init: std.process.Init) !void {
         defaultShader.setInt("tex0", 0);
         for (cube_positions, 0..) |pos, i| {
             const angle = 20.0 * @as(f32, @floatFromInt(i));
-            var model = zlm.Mat4.createTranslation(pos);
-            model = zlm.Mat4.mul(zlm.Mat4.createAngleAxis(zlm.vec3(1.0, 0.3, 0.5), zlm.toRadians(angle)), model);
+            var model = zlm.Mat4.createAngleAxis(zlm.vec3(1.0, 0.3, 1.0), zlm.toRadians(angle));
+            if (i % 3 == 0) {
+                model = zlm.Mat4.mul(zlm.Mat4.createAngleAxis(zlm.vec3(0.0, 1.0, 0.0), cur_time), model);
+            }
+            model = zlm.Mat4.mul(model, zlm.Mat4.createTranslation(pos));
             defaultShader.setMat4("model", model);
             gl.drawArrays(.triangles, 0, 36);
         }
