@@ -7,7 +7,6 @@ pub fn build(b: *std.Build) void {
     const sdl3 = b.dependency("sdl3", .{
         .target = target,
         .optimize = optimize,
-        .c_sdl_prefered_linkage = .static,
     });
     const zgl = b.dependency("zgl", .{
         .target = target,
